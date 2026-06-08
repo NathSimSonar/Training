@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Training</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap');
+
+:root {
+  --bg: #080b10;
+  --bg2: #0f1318;
+  --bg3: #161c24;
+  --bg4: #1c2430;
+  --border: #1e2535;
+  --border2: #252d3d;
+  --accent: #3b8fd4;
+  --accent2: #5ba8e8;
+  --green: #2ecc6e;
+  --orange: #e8a020;
+  --red: #e85050;
+  --text: #dce8f5;
+  --text2: #7a8fa8;
+  --text3: #3a4a5e;
+  --font: 'Outfit', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+  --nav-h: 68px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { background: var(--bg); color: var(--text); font-family: var(--font); min-height: 100vh; overscroll-behavior: none; }
+body { padding-bottom: calc(var(--nav-h) + var(--safe-bottom) + 16px); }
+
+/* BOTTOM NAV */
+.bottom-nav {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 100;
+  height: calc(var(--nav-h) + var(--safe-bottom));
+  background: rgba(8,11,16,0.97); backdrop-filter: blur(20px);
+  border-top: 1px solid var(--border2);
+  display: flex; align-items: flex-start; padding-top: 8px;
+  padding-bottom: var(--safe-bottom);
+}
+.nav-btn {
+  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  background: none; border: none; cursor: pointer; padding: 6px 4px;
+  font-family: var(--font); color: var(--text3); transition: color .15s;
+}
+.nav-btn.active { color: var(--accent2); }
+.nav-btn .nav-icon { font-size: 22px; line-height: 1; }
+.nav-btn .nav-label { font-size: 10px; font-weight: 700; letter-spacing: .3px; }
+
+/* SCREENS */
+.screen { display: none; }
+.screen.active { display: block; }
+
+/* PAGE HEADER */
+.page-header {
+  padding: 18px 16px 14px;
+  background: linear-gradient(180deg, #0d1520 0%, var(--bg) 100%);
+  border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 50;
+}
+.page-header-label { font-size: 10px; letter-spacing: 2.5px; color: var(--accent2); font-weight: 800; text-transform: uppercase; margin-bottom: 4px; }
+.page-header h1 { font-size: 22px; font-weight: 800; color: #eaf2ff; letter-spacing: -.5px; }
+.save-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: rgba(46,204,110,.1); border: 1px solid rgba(46,204,110,.2);
+  border-radius: 20px; padding: 3px 10px; font-size: 10px; color: var(--green); margin-top: 8px;
+}
+.save-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+/* WEEK STRIP */
+.week-strip { display: flex; gap: 6px; padding: 14px 16px; overflow-x: auto; scrollbar-width: none; }
+.week-strip::-webkit-scrollbar { display: none; }
+.day-pill {
+  flex-shrink: 0; display: flex; flex-direction: column; align-items: center;
+  gap: 4px; padding: 10px 10px 8px; background: var(--bg2); border: 1.5px solid var(--border);
+  border-radius: 14px; cursor: pointer; min-width: 52px; transition: all .15s;
+}
+.day-pill:active { transform: scale(.95); }
+.day-pill.active { background: rgba(59,143,212,.15); border-color: var(--accent); }
+.day-pill.rest { opacity: .35; cursor: default; }
+.day-pill .dp-emoji { font-size: 18px; }
+.day-pill .dp-name { font-size: 9px; font-weight: 800; color: var(--text2); letter-spacing: .5px; text-transform: uppercase; }
+.day-pill .dp-type { font-size: 8px; font-weight: 600; color: var(--accent2); text-align: center; line-height: 1.3; }
+.day-pill .dp-type.cardio { color: var(--green); }
+
+/* SESSION INFO */
+.session-info { margin: 0 12px 10px; background: var(--bg2); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; }
+.si-day { font-size: 10px; letter-spacing: 2px; color: var(--accent); font-weight: 800; text-transform: uppercase; margin-bottom: 4px; }
+.si-title { font-size: 17px; font-weight: 800; color: #eaf2ff; line-height: 1.2; }
+.si-obj { font-size: 12px; color: var(--text2); margin-top: 6px; line-height: 1.6; }
+.si-prog { margin-top: 10px; display: inline-flex; align-items: center; gap: 6px; background: rgba(59,143,212,.1); border: 1px solid rgba(59,143,212,.2); border-radius: 8px; padding: 5px 10px; font-size: 11px; color: var(--accent2); }
+
+.date-row { margin: 0 12px 10px; display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; }
+.date-row label { font-size: 11px; color: var(--text3); font-weight: 700; white-space: nowrap; }
+.date-input { background: var(--bg3); border: 1px solid var(--border2); border-radius: 7px; padding: 6px 10px; color: var(--text); font-size: 12px; font-family: var(--mono); outline: none; flex: 1; min-width: 0; }
+
+/* EXERCISE LIST */
+.ex-list { padding: 0 12px; display: flex; flex-direction: column; gap: 10px; }
+
+.bloc-sep { border-radius: 10px; padding: 10px 14px; display: flex; align-items: center; gap: 9px; }
+.bloc-sep.legs { background: rgba(46,204,110,.08); border: 1px solid rgba(46,204,110,.2); color: var(--green); }
+.bloc-sep.biceps { background: rgba(232,160,32,.08); border: 1px solid rgba(232,160,32,.2); color: var(--orange); }
+.bloc-sep-label { font-size: 11px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; }
+
+/* EXERCISE CARD */
+.ex-card { background: var(--bg2); border: 1px solid var(--border2); border-radius: 14px; overflow: hidden; }
+.ex-card-header { padding: 14px 14px 10px; cursor: pointer; user-select: none; display: flex; flex-direction: column; gap: 6px; }
+.ex-card-header:active { background: rgba(255,255,255,.02); }
+.ex-top-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.ex-num-tag { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ex-num { background: rgba(59,143,212,.2); color: var(--accent2); border: 1px solid rgba(59,143,212,.3); border-radius: 5px; padding: 2px 8px; font-size: 9px; font-weight: 900; }
+.ex-tag { background: var(--bg3); color: var(--text2); border-radius: 5px; padding: 2px 8px; font-size: 10px; font-weight: 600; }
+.ex-chevron { color: var(--text3); font-size: 14px; transition: transform .2s; flex-shrink: 0; margin-top: 2px; }
+.ex-card.open .ex-chevron { transform: rotate(180deg); }
+.ex-name { font-size: 14px; font-weight: 800; color: #d8eaff; line-height: 1.3; }
+.ex-muscle-tag { display: inline-flex; align-items: center; gap: 5px; background: rgba(59,143,212,.07); border: 1px solid rgba(59,143,212,.15); border-radius: 5px; padding: 3px 8px; font-size: 10px; color: #6a9ec0; font-weight: 600; line-height: 1.4; }
+
+.ex-stats-row { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 14px 12px; border-bottom: 1px solid var(--border); }
+.stat-pill { background: var(--bg3); border-radius: 8px; padding: 5px 10px; display: flex; flex-direction: column; align-items: center; min-width: 44px; }
+.stat-pill .sl { font-size: 8px; color: var(--text3); font-weight: 800; letter-spacing: .5px; text-transform: uppercase; }
+.stat-pill .sv { font-size: 12px; color: #8ab4d8; font-weight: 700; font-family: var(--mono); margin-top: 1px; }
+
+.ex-note { padding: 10px 14px; border-bottom: 1px solid var(--border); display: none; }
+.ex-card.open .ex-note { display: block; }
+.ex-note-text { font-size: 11px; color: #4a6878; line-height: 1.7; }
+.ex-note-text strong { color: #4a8aa8; font-weight: 700; }
+
+.ex-log { padding: 10px 12px 14px; display: none; }
+.ex-card.open .ex-log { display: block; }
+
+.log-header { display: grid; grid-template-columns: 30px 1fr 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+.lh-cell { font-size: 9px; color: var(--text3); font-weight: 800; letter-spacing: .5px; text-transform: uppercase; text-align: center; }
+.lh-cell:first-child { text-align: left; }
+
+.log-row { display: grid; grid-template-columns: 30px 1fr 1fr 1fr; gap: 6px; margin-bottom: 8px; align-items: center; }
+.set-num { font-size: 11px; color: var(--text3); font-weight: 800; font-family: var(--mono); text-align: center; }
+.log-inp {
+  background: var(--bg3); border: 1.5px solid var(--border2);
+  border-radius: 9px; padding: 10px 6px;
+  color: var(--text); font-size: 16px; font-weight: 700;
+  font-family: var(--mono); outline: none; width: 100%; text-align: center;
+  transition: border-color .15s; -moz-appearance: textfield;
+}
+.log-inp::-webkit-inner-spin-button, .log-inp::-webkit-outer-spin-button { -webkit-appearance: none; }
+.log-inp:focus { border-color: var(--accent); background: var(--bg4); }
+.log-inp.reps:focus { border-color: var(--green); }
+.log-inp.rir:focus { border-color: var(--orange); }
+
+.drop-badge { display: flex; align-items: center; gap: 6px; justify-content: center; margin: 6px 0; padding: 5px 10px; background: rgba(232,160,32,.08); border: 1px dashed rgba(232,160,32,.3); border-radius: 7px; font-size: 10px; color: var(--orange); font-weight: 700; }
+
+.note-ta { margin-top: 8px; width: 100%; background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; color: var(--text2); font-size: 12px; font-family: var(--font); outline: none; resize: none; height: 36px; transition: height .15s, border-color .15s; }
+.note-ta:focus { height: 60px; border-color: var(--border2); }
+
+/* SESSION RECAP */
+.session-recap { margin: 10px 12px 0; background: var(--bg2); border: 1px solid var(--border2); border-radius: 14px; padding: 12px 14px; }
+.recap-title { font-size: 10px; font-weight: 900; letter-spacing: 1.5px; text-transform: uppercase; color: var(--accent2); margin-bottom: 10px; }
+.recap-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.recap-chip { display: flex; align-items: center; gap: 5px; background: var(--bg3); border: 1px solid var(--border); border-radius: 20px; padding: 4px 10px; font-size: 10px; font-weight: 700; color: var(--text2); }
+.recap-chip.hi { background: rgba(59,143,212,.12); border-color: rgba(59,143,212,.3); color: var(--accent2); }
+.recap-chip.lo { background: rgba(232,160,32,.08); border-color: rgba(232,160,32,.2); color: var(--orange); }
+.rc-dot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; }
+
+/* PLANNING */
+.planning-grid { padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.plan-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; display: flex; align-items: center; gap: 12px; }
+.plan-card.today { border-color: var(--accent); background: rgba(59,143,212,.07); }
+.plan-emoji { font-size: 26px; flex-shrink: 0; }
+.plan-day { font-size: 11px; font-weight: 800; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 3px; }
+.plan-title { font-size: 14px; font-weight: 800; color: var(--text); }
+.plan-sub { font-size: 11px; color: var(--text2); margin-top: 2px; line-height: 1.5; }
+.plan-badge { margin-left: auto; flex-shrink: 0; border-radius: 7px; padding: 4px 9px; font-size: 14px; }
+
+/* GUIDE */
+.guide-content { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.guide-section { background: var(--bg2); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+.guide-section-header { padding: 14px 16px; cursor: pointer; user-select: none; display: flex; justify-content: space-between; align-items: center; }
+.guide-section-header:active { background: rgba(255,255,255,.02); }
+.guide-section-title { font-size: 13px; font-weight: 800; color: var(--accent2); }
+.guide-section-body { padding: 0 16px 14px; display: none; }
+.guide-section.open .guide-section-body { display: block; }
+.guide-section.open .guide-chevron { transform: rotate(180deg); }
+.guide-chevron { color: var(--text3); font-size: 14px; transition: transform .2s; }
+
+.tempo-big { font-size: 30px; font-weight: 900; color: #d0e8ff; letter-spacing: 4px; font-family: var(--mono); margin-bottom: 12px; }
+.tempo-phase { display: flex; gap: 10px; align-items: flex-start; background: var(--bg3); border-radius: 9px; padding: 10px 12px; margin-bottom: 7px; }
+.tp-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+.tp-val { font-size: 13px; font-weight: 800; font-family: var(--mono); }
+.tp-name { font-size: 12px; font-weight: 700; color: var(--text); margin-bottom: 2px; }
+.tp-desc { font-size: 11px; color: var(--text3); line-height: 1.6; }
+
+.rir-row { border-radius: 10px; padding: 12px; margin-bottom: 7px; display: flex; gap: 10px; align-items: flex-start; }
+.rir-badge { border-radius: 8px; padding: 5px 10px; min-width: 54px; text-align: center; flex-shrink: 0; }
+.rir-bv { font-size: 14px; font-weight: 900; font-family: var(--mono); }
+.rir-bs { font-size: 9px; margin-top: 1px; opacity: .7; }
+.rir-title { font-size: 12px; font-weight: 700; color: var(--text); margin-bottom: 3px; }
+.rir-desc { font-size: 11px; color: var(--text3); line-height: 1.6; }
+
+/* VOLUME */
+.vol-row { background: var(--bg3); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 7px; }
+.vol-muscle { font-size: 13px; font-weight: 800; color: var(--text); }
+.vol-bar-track { flex: 1; height: 6px; background: var(--bg); border-radius: 3px; overflow: hidden; }
+.vol-bar-fill { height: 100%; border-radius: 3px; }
+.vol-bar-wrap { display: flex; align-items: center; gap: 10px; }
+.vol-nums { display: flex; justify-content: space-between; align-items: center; }
+.vol-num-actual { background: rgba(59,143,212,.15); color: var(--accent2); border-radius: 5px; padding: 2px 8px; font-size: 11px; font-weight: 800; font-family: var(--mono); }
+.vol-num-range { font-size: 10px; color: var(--text3); }
+
+.empty-state { text-align: center; color: var(--text3); font-size: 13px; padding: 40px 20px; line-height: 1.8; }
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="screen active" id="screen-carnet">
+  <div class="page-header">
+    <div class="page-header-label">Programme Hypertrophie</div>
+    <h1>Séance du jour</h1>
+    <div class="save-pill"><div class="save-dot"></div><span id="save-msg">Sauvegarde auto</span></div>
+  </div>
+  <div class="week-strip" id="week-strip"></div>
+  <div id="session-area">
+    <div class="empty-state">👆 Sélectionne un jour<br>pour commencer ta séance</div>
+  </div>
+</div>
+
+<div class="screen hidden" id="screen-planning">
+  <div class="page-header">
+    <div class="page-header-label">Planning</div>
+    <h1>Semaine type</h1>
+  </div>
+  <div class="planning-grid" id="planning-grid"></div>
+</div>
+
+<div class="screen hidden" id="screen-guide">
+  <div class="page-header">
+    <div class="page-header-label">Référence</div>
+    <h1>Guide & Volume</h1>
+  </div>
+  <div class="guide-content">
+    <div class="guide-section" id="gs-tempo">
+      <div class="guide-section-header" onclick="toggleGuide('tempo')">
+        <div class="guide-section-title">⏱ Comprendre le Tempo</div>
+        <span class="guide-chevron">▼</span>
+      </div>
+      <div class="guide-section-body">
+        <div class="tempo-big">3 — 1 — 2 — 1</div>
+        <div class="tempo-phase"><div class="tp-icon">↓</div><div><div style="display:flex;gap:8px;align-items:center;margin-bottom:3px;"><span class="tp-val" style="color:#6ec0e0;">3s</span><span class="tp-name">Descente (excentrique)</span></div><div class="tp-desc">Phase qui crée le plus de micro-déchirures. Ne jamais lâcher le poids.</div></div></div>
+        <div class="tempo-phase"><div class="tp-icon">⏸</div><div><div style="display:flex;gap:8px;align-items:center;margin-bottom:3px;"><span class="tp-val" style="color:var(--green);">1s</span><span class="tp-name">Pause en bas (étirement)</span></div><div class="tp-desc">Pause contrôlée. 0 = enchaîner directement.</div></div></div>
+        <div class="tempo-phase"><div class="tp-icon">↑</div><div><div style="display:flex;gap:8px;align-items:center;margin-bottom:3px;"><span class="tp-val" style="color:var(--orange);">2s</span><span class="tp-name">Montée (concentrique)</span></div><div class="tp-desc">Phase de contraction. 1–2s standard.</div></div></div>
+        <div class="tempo-phase"><div class="tp-icon">🔒</div><div><div style="display:flex;gap:8px;align-items:center;margin-bottom:3px;"><span class="tp-val" style="color:#c080e0;">1s</span><span class="tp-name">Pic de contraction</span></div><div class="tp-desc">Serrer 1s au maximum. Surtout sur les isolations.</div></div></div>
+      </div>
+    </div>
+    <div class="guide-section" id="gs-rir">
+      <div class="guide-section-header" onclick="toggleGuide('rir')">
+        <div class="guide-section-title">🎯 Comprendre le RIR</div>
+        <span class="guide-chevron">▼</span>
+      </div>
+      <div class="guide-section-body">
+        <div style="font-size:12px;color:var(--text2);line-height:1.7;margin-bottom:12px;">Reps In Reserve = reps que tu <em>pourrais encore faire</em> après ta série.</div>
+        <div class="rir-row" style="background:rgba(232,80,80,.08);border:1px solid rgba(232,80,80,.2);"><div class="rir-badge" style="background:rgba(232,80,80,.2);border:1px solid rgba(232,80,80,.4);"><div class="rir-bv" style="color:var(--red);">RIR 0</div><div class="rir-bs" style="color:var(--red);">reps</div></div><div><div class="rir-title">Échec musculaire</div><div class="rir-desc">Rarement, fin de mésocycle uniquement.</div></div></div>
+        <div class="rir-row" style="background:rgba(232,160,32,.08);border:1px solid rgba(232,160,32,.2);"><div class="rir-badge" style="background:rgba(232,160,32,.2);border:1px solid rgba(232,160,32,.4);"><div class="rir-bv" style="color:var(--orange);">RIR 1</div><div class="rir-bs" style="color:var(--orange);">rep</div></div><div><div class="rir-title">Presque l'échec</div><div class="rir-desc">Haute intensité — dernière série, exercice prioritaire uniquement.</div></div></div>
+        <div class="rir-row" style="background:rgba(46,204,110,.08);border:1px solid rgba(46,204,110,.2);"><div class="rir-badge" style="background:rgba(46,204,110,.2);border:1px solid rgba(46,204,110,.4);"><div class="rir-bv" style="color:var(--green);">RIR 2</div><div class="rir-bs" style="color:var(--green);">reps</div></div><div><div class="rir-title">Zone hypertrophie ✅</div><div class="rir-desc">Zone cible de la plupart des séries du programme.</div></div></div>
+        <div class="rir-row" style="background:rgba(59,143,212,.08);border:1px solid rgba(59,143,212,.2);"><div class="rir-badge" style="background:rgba(59,143,212,.2);border:1px solid rgba(59,143,212,.4);"><div class="rir-bv" style="color:var(--accent2);">RIR 3</div><div class="rir-bs" style="color:var(--accent2);">reps</div></div><div><div class="rir-title">Technique / protégé</div><div class="rir-desc">Exercices complexes ou fin de semaine.</div></div></div>
+      </div>
+    </div>
+    <div class="guide-section" id="gs-vol">
+      <div class="guide-section-header" onclick="toggleGuide('vol')">
+        <div class="guide-section-title">📊 Volume MEV / Réel / MRV</div>
+        <span class="guide-chevron">▼</span>
+      </div>
+      <div class="guide-section-body">
+        <div id="vol-rows"></div>
+        <div style="font-size:10px;color:var(--text3);margin-top:8px;line-height:1.7;">MEV = Minimum Effectif · MRV = Maximum Récupérable · Source : RP Strength</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<nav class="bottom-nav">
+  <button class="nav-btn active" id="nav-carnet" onclick="showScreen('carnet')">
+    <span class="nav-icon">📝</span><span class="nav-label">Séance</span>
+  </button>
+  <button class="nav-btn" id="nav-planning" onclick="showScreen('planning')">
+    <span class="nav-icon">📅</span><span class="nav-label">Planning</span>
+  </button>
+  <button class="nav-btn" id="nav-guide" onclick="showScreen('guide')">
+    <span class="nav-icon">📖</span><span class="nav-label">Guide</span>
+  </button>
+</nav>
+
+<script>
+const WEEK_DAYS = [
+  { day:"Lun", type:"training", emoji:"💪", label:"DOS", sessionKey:0 },
+  { day:"Mar", type:"cardio",   emoji:"🏃", label:"Cardio Z2" },
+  { day:"Mer", type:"training", emoji:"💪", label:"PECS", sessionKey:2 },
+  { day:"Jeu", type:"rest",     emoji:"😴", label:"Repos" },
+  { day:"Ven", type:"training", emoji:"💪", label:"JAMBES", sessionKey:4 },
+  { day:"Sam", type:"cardio",   emoji:"🏃", label:"Cardio" },
+  { day:"Dim", type:"training", emoji:"💪", label:"ÉPAULES", sessionKey:6 },
+];
+
+const SESSIONS = {
+  0: {
+    title:"DOS — Épaisseur + Tractions + Lombaires",
+    day:"Lundi",
+    objective:"Tirage horizontal → Tractions (frais) → Lat Pulldown finition. Lombaires renforcés activement en fin de séance.",
+    progression:"Double progression : haut de fourchette toutes séries → +2.5 kg semaine suivante.",
+    exercises:[
+      { id:"L1", name:"Tirage horizontal câble prise neutre", tag:"Composé épais", muscles:"Grand dorsal, Rhomboïdes, Trapèzes moyens, Biceps", sets:4, reps:"8–12", tempo:"3-1-2-1", rest:"90s", rir:"2–3", note:"Colonne neutre, pas de balancement. Rétraction scapulaire AVANT de tirer. Erreur : flexion du tronc = lombaires chargés." },
+      { id:"L3", name:"Tractions prise large (BW ou lestées)", tag:"Grand dorsal composé", muscles:"Grand dorsal, Grand rond, Biceps, Rhomboïdes", sets:4, reps:"6–10", tempo:"3-1-2-1", rest:"120s", rir:"2–3", note:"Déprimer les scapulas AVANT de monter. Descente COMPLÈTE bras quasi tendus. Si < 6 reps → lat pulldown." },
+      { id:"L2", name:"Lat Pulldown prise large (machine câble)", tag:"Grand dorsal finition", muscles:"Grand dorsal, Grand rond, Biceps, Teres Major", sets:4, reps:"10–14", tempo:"3-1-2-1", rest:"75s", rir:"2", note:"Tirer vers la clavicule, coudes pointés vers le bas-arrière. Étirement contrôlé en haut. Erreur : se pencher trop en arrière." },
+      { id:"L4", name:"Rowing visage câble / Face pull corde", tag:"Rééquilibrage épaule", muscles:"Deltoïde postérieur, Trapèzes, Rotateurs externes", sets:3, reps:"15–20", tempo:"2-1-2-0", rest:"60s", rir:"2", note:"Poulie hauteur des yeux. Séparer la corde vers les oreilles, rotation externe en fin." },
+      { id:"L5", name:"Good morning barre", tag:"Lombaires — Composé", muscles:"Érecteurs spinaux, Ischios-jambiers, Fessiers, Lombaires profonds", sets:4, reps:"10–12", tempo:"3-1-2-0", rest:"90s", rir:"2–3", note:"Barre basse sur les trapèzes. Charnière hanches stricte, dos neutre. Descente max 45°. Contracte fessiers à la remontée. Erreur : arrondir le bas du dos." },
+      { id:"L6", name:"Hyperextension machine (roman chair)", tag:"Lombaires — Isolation", muscles:"Érecteurs spinaux, Multifides, Fessiers (isométrique)", sets:3, reps:"12–15", tempo:"2-1-3-0", rest:"60s", rir:"2", note:"Descente contrôlée 3s. Montée jusqu'à alignement neutre SEULEMENT. Erreur : rebond en bas ou hyperextension." },
+    ]
+  },
+  2: {
+    title:"PECS + TRICEPS",
+    day:"Mercredi",
+    objective:"Hypertrophie pectorale sur 3 angles + triceps en synergie. Pecs en priorité absolue.",
+    progression:"Double progression sur les 2 premiers exercices. RIR > 3 → augmenter le poids.",
+    exercises:[
+      { id:"M1", name:"Développé incliné haltères (30°)", tag:"Composé pecs", muscles:"Pectoraux supérieurs, Deltoïde antérieur, Triceps", sets:4, reps:"8–12", tempo:"3-1-2-0", rest:"90s", rir:"2", note:"Banc 30° max. Descente jusqu'à l'étirement complet. Erreur : descente incomplète = perte du stimulus." },
+      { id:"M2", name:"Pec deck / Machine butterfly", tag:"Isolation pecs", muscles:"Pectoraux (chef sternal), Deltoïde antérieur", sets:4, reps:"10–15", tempo:"3-0-2-1", rest:"75s", rir:"2", note:"Légère rétraction scapulaire, coudes à hauteur d'épaules. Étirement maximal en ouverture, contraction 1s." },
+      { id:"M3", name:"Écarté câble poulie basse (low-to-high)", tag:"Pecs hauts câble", muscles:"Pectoraux supérieurs, Deltoïde antérieur", sets:3, reps:"12–15", tempo:"2-0-2-1", rest:"60s", rir:"2", note:"Arc vers le haut et l'intérieur. Légère flexion coudes constante. Erreur : plier les coudes en cours de mouvement." },
+      { id:"M4", name:"Dips parallèles assistés (ou machine)", tag:"Pecs bas / triceps", muscles:"Pectoraux inférieurs, Triceps, Deltoïde antérieur", sets:3, reps:"10–14", tempo:"3-0-2-0", rest:"75s", rir:"2–3", note:"Légère inclinaison buste avant pour les pecs. Descente ~90° coudes. Si douleur épaule → développé prise serrée machine." },
+      { id:"M5", name:"Extension triceps câble corde (pushdown)", tag:"Triceps chef lat./médial", muscles:"Triceps (chef latéral et médial)", sets:4, reps:"12–15", tempo:"2-0-2-1", rest:"60s", rir:"2", note:"Coudes collés aux flancs, fixes. Séparer la corde en fin. Erreur : épaules qui descendent." },
+      { id:"M6", name:"Skull crusher haltères sur banc plat", tag:"Triceps chef long", muscles:"Triceps (chef long — étirement maximal)", sets:3, reps:"10–14", tempo:"3-1-2-0", rest:"60s", rir:"2", note:"Descendre vers les tempes, coudes fixes. Légère inclinaison coudes arrière. Erreur : coudes qui s'écartent." },
+    ]
+  },
+  4: {
+    title:"JAMBES + BICEPS",
+    day:"Vendredi",
+    objective:"~45 min jambes + lombaires actifs, puis ~20 min biceps. Jambes EN PREMIER.",
+    progression:"Jambes : double progression. Biceps : augmenter quand RIR > 3 en série 1.",
+    exercises:[
+      { id:"V0a", name:"BLOC JAMBES (~45 min)", tag:"sep", sets:0, reps:"", tempo:"", rest:"", rir:"", note:"", sepClass:"legs" },
+      { id:"V1", name:"Leg press 45° (pieds écartés mi-hauteur)", tag:"Quadriceps / fessiers", muscles:"Quadriceps, Fessiers, Ischios (partiel)", sets:5, reps:"10–15", tempo:"3-1-2-0", rest:"90s", rir:"2", note:"Pieds mi-hauteur, écartement épaules. Descente max 90° genou. Dos plaqué. Erreur : siège trop bas = stress rotulien." },
+      { id:"V2", name:"Bulgarian split squat haltères (banc bas)", tag:"Unilatéral quadriceps", muscles:"Quadriceps, Fessiers, Stabilisateurs de hanche, Adducteurs", sets:3, reps:"10–12/côté", tempo:"3-1-2-0", rest:"75s", rir:"3", note:"Banc bas uniquement. Haltères légers, priorité technique. Genou avant ne dépasse pas le gros orteil." },
+      { id:"V3", name:"Leg curl couché ou assis (machine)", tag:"Ischio-jambiers", muscles:"Ischio-jambiers, Mollets (synergiste)", sets:4, reps:"10–15", tempo:"3-0-2-1", rest:"75s", rir:"2", note:"Version couchée si lombaires sensibles. Dorsiflexion des pieds. Contraction 1s." },
+      { id:"V4", name:"Hip thrust (épaules sur banc)", tag:"Fessiers", muscles:"Grand fessier (isolation), Ischios, Adducteurs", sets:4, reps:"12–15", tempo:"2-1-3-0", rest:"75s", rir:"2", note:"Tenir 1s en haut, descente 3s très lente. Abdos engagés. Erreur : hyperextension lombaire en haut." },
+      { id:"V5", name:"Mollets debout machine (calf raise)", tag:"Mollets", muscles:"Gastrocnémien, Soléaire", sets:4, reps:"12–20", tempo:"2-0-3-1", rest:"60s", rir:"2", note:"Amplitude COMPLÈTE : descente jusqu'à l'étirement max. Pause 1s en bas. Erreur : rebond en bas." },
+      { id:"V9", name:"Deadlift roumain barre (RDL)", tag:"Lombaires — Composé lourd", muscles:"Érecteurs spinaux, Ischios-jambiers, Grand fessier, Lombaires profonds", sets:4, reps:"8–10", tempo:"3-1-2-0", rest:"90s", rir:"2–3", note:"Descente contrôlée le long des tibias, dos neutre ABSOLU. Charnière hanches pure. Contracte fessiers fort à la remontée. Erreur : arrondir le bas du dos." },
+      { id:"V0b", name:"BLOC BICEPS (~20 min)", tag:"sep", sets:0, reps:"", tempo:"", rest:"", rir:"", note:"", sepClass:"biceps" },
+      { id:"V6", name:"Curl haltères alternés en supination progressive", tag:"Biceps composé", muscles:"Biceps (chef long + court), Brachial antérieur, Brachio-radial", sets:4, reps:"10–14", tempo:"3-0-2-1", rest:"60s", rir:"2", note:"Prise marteau → supiner en montant. Coude fixe. Erreur : balancement du torse." },
+      { id:"V7", name:"Curl incliné haltères (banc 60°) — DÉGRESSIF", tag:"Biceps chef long", muscles:"Biceps chef long (étirement max), Brachial antérieur", sets:2, reps:"10–12 → drop", tempo:"3-0-2-0", rest:"90s", rir:"0–1", isDropSet:true, note:"Série lourde 10–12 reps → drop -30% charge → max sans pause. Bras tombent en arrière = étirement maximal. Objectif : épuisement complet." },
+      { id:"V8", name:"Curl marteau câble poulie basse — DÉGRESSIF", tag:"Brachial / brachio-radial", muscles:"Brachial antérieur, Brachio-radial, Biceps (prise neutre)", sets:2, reps:"12–15 → drop", tempo:"2-0-2-1", rest:"90s", rir:"0–1", isDropSet:true, note:"12–15 reps → drop -25% → max de reps. Prise neutre, tension constante. Objectif : épuisement total." },
+    ]
+  },
+  6: {
+    title:"ÉPAULES + BRAS (Finition)",
+    day:"Dimanche",
+    objective:"Clore la semaine : deltoïdes complets + volume bras final.",
+    progression:"RIR 2–3 strict. Ne pas chercher l'échec absolu en fin de semaine.",
+    exercises:[
+      { id:"D1", name:"Développé haltères épaules assis (OHP)", tag:"Deltoïde ant. / médian", muscles:"Deltoïde antérieur et médian, Triceps, Trapèzes supérieurs", sets:4, reps:"10–14", tempo:"3-1-2-0", rest:"90s", rir:"2", note:"Dos soutenu, haltères à hauteur d'oreilles. Erreur : incliner le buste = pec sup + lombaires." },
+      { id:"D2", name:"Élévations latérales câble (1 bras, poulie basse)", tag:"Deltoïde médian", muscles:"Deltoïde médian (isolation), Supra-épineux", sets:4, reps:"15–20", tempo:"2-0-2-1", rest:"60s", rir:"2", note:"Câble passant devant le corps, légère inclinaison avant. Erreur : hausser les épaules = trapèze." },
+      { id:"D3", name:"Oiseau câble croisé (rear delt fly)", tag:"Deltoïde postérieur", muscles:"Deltoïde postérieur, Rhomboïdes, Trapèzes moyens, Infra-épineux", sets:3, reps:"15–20", tempo:"2-0-2-1", rest:"60s", rir:"2", note:"Poulies à hauteur épaules, bras croisés. Ouvrir en rotation externe. Erreur : plier les coudes trop tôt." },
+      { id:"D4", name:"Curl barre EZ prise serrée", tag:"Biceps volume final", muscles:"Biceps (chef court ciblé), Brachial antérieur", sets:3, reps:"8–12", tempo:"3-0-2-1", rest:"75s", rir:"2", note:"Semi-supination, coudes légèrement avant du torse. Contraction 1s." },
+      { id:"D5", name:"Extension triceps câble corde overhead", tag:"Triceps chef long", muscles:"Triceps chef long (étirement max), Triceps chef latéral", sets:4, reps:"12–15", tempo:"3-0-2-1", rest:"60s", rir:"2", note:"Dos à la poulie. Coudes encadrant les oreilles, fixes. Étirement maximal en position haute." },
+      { id:"D6", name:"Dips banc prise arrière (bench dips)", tag:"Triceps finisseur", muscles:"Triceps (3 chefs), Deltoïde antérieur, Pectoraux inférieurs", sets:3, reps:"12–15", tempo:"2-1-2-0", rest:"60s", rir:"3", note:"Coudes vers l'arrière, descente contrôlée, max 90°. Erreur : épaules qui remontent." },
+    ]
+  }
+};
+
+const VOLUME_DATA = [
+  { m:"Dos (épais)",       mev:8,  actual:11, mrv:16, ok:true },
+  { m:"Dos (large)",       mev:8,  actual:11, mrv:16, ok:true },
+  { m:"Pectoraux",         mev:10, actual:11, mrv:18, ok:true },
+  { m:"Biceps",            mev:8,  actual:13, mrv:14, ok:true },
+  { m:"Triceps",           mev:6,  actual:10, mrv:14, ok:true },
+  { m:"Deltoïdes",         mev:8,  actual:11, mrv:16, ok:true },
+  { m:"Quadriceps",        mev:8,  actual:8,  mrv:20, ok:null },
+  { m:"Ischio-jambiers",   mev:6,  actual:6,  mrv:12, ok:true },
+  { m:"Fessiers",          mev:4,  actual:4,  mrv:16, ok:null },
+  { m:"Mollets",           mev:4,  actual:4,  mrv:10, ok:null },
+  { m:"Lombaires",         mev:4,  actual:7,  mrv:8,  ok:true },
+];
+
+// STORAGE
+const STORE = 'hypertrophy_mobile_v1';
+function load() { try { return JSON.parse(localStorage.getItem(STORE)||'{}'); } catch { return {}; } }
+function save(data) {
+  try {
+    localStorage.setItem(STORE, JSON.stringify(data));
+    const el = document.getElementById('save-msg');
+    if(el) el.textContent = '✓ ' + new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+  } catch(e) {}
+}
+let DB = load();
+function setField(exId,dk,si,field,val){if(!DB[dk])DB[dk]={};if(!DB[dk][exId])DB[dk][exId]={};if(!DB[dk][exId][si])DB[dk][exId][si]={};DB[dk][exId][si][field]=val;save(DB);}
+function setNote(exId,dk,val){if(!DB[dk])DB[dk]={};if(!DB[dk][exId])DB[dk][exId]={};DB[dk][exId].note=val;save(DB);}
+function getField(exId,dk,si,field){try{return DB[dk][exId][si][field]||'';}catch{return '';}}
+function getNote(exId,dk){try{return DB[dk][exId].note||'';}catch{return '';}}
+
+// NAVIGATION
+function showScreen(name) {
+  ['carnet','planning','guide'].forEach(s => {
+    document.getElementById('screen-'+s).classList.toggle('active', s===name);
+    document.getElementById('screen-'+s).classList.toggle('hidden', s!==name);
+    document.getElementById('nav-'+s).classList.toggle('active', s===name);
+  });
+  if(name==='guide') renderVol();
+  if(name==='planning') renderPlanning();
+}
+
+// WEEK STRIP
+let activeSession = null;
+const todayIdx = (new Date().getDay() + 6) % 7;
+
+function renderWeekStrip() {
+  const strip = document.getElementById('week-strip');
+  strip.innerHTML = '';
+  WEEK_DAYS.forEach((d, i) => {
+    const el = document.createElement('div');
+    el.className = 'day-pill' + (d.type==='rest'?' rest':'') + (activeSession===i?' active':'');
+    el.innerHTML = `<div class="dp-emoji">${d.emoji}</div><div class="dp-name">${d.day}</div><div class="dp-type ${d.type==='cardio'?'cardio':''}">${d.label}</div>`;
+    if(d.type!=='rest') el.onclick = () => { activeSession = activeSession===i?null:i; renderWeekStrip(); renderSession(); };
+    strip.appendChild(el);
+  });
+}
+
+// SESSION
+let currentDate = new Date().toISOString().split('T')[0];
+function dk(sk) { return sk+'_'+currentDate; }
+
+function renderSession() {
+  const area = document.getElementById('session-area');
+  if(activeSession===null){area.innerHTML='<div class="empty-state">👆 Sélectionne un jour<br>pour commencer ta séance</div>';return;}
+  const dayInfo = WEEK_DAYS[activeSession];
+
+  if(dayInfo.type==='cardio'){
+    const isZ2 = activeSession===1;
+    area.innerHTML=`<div style="margin:12px;background:#0f1a0f;border:1px solid #1a3a1a;border-radius:14px;padding:16px;">
+      <div style="font-size:10px;font-weight:800;letter-spacing:2px;color:#4ec84e;text-transform:uppercase;margin-bottom:4px;">${isZ2?'Mardi':'Samedi'}</div>
+      <div style="font-size:17px;font-weight:800;color:#c8f0c8;">${isZ2?'Endurance fondamentale (Z2)':'Tempo / Fartlek court'}</div>
+      <div style="margin-top:10px;background:rgba(46,204,110,.1);border:1px solid rgba(46,204,110,.2);border-radius:8px;padding:8px 12px;font-size:11px;color:#4ec84e;">📡 ${isZ2?'65–72% FCmax · 35–45 min':'75–85% FCmax · 30–40 min'}</div>
+      <div style="font-size:12px;color:#6a8a6a;margin-top:8px;line-height:1.6;">${isZ2?'Allure conversationnelle, terrain plat.':'15 min Z2 → 4×4 min tempo → 5 min retour calme.'}</div>
+    </div>`;
+    return;
+  }
+
+  const sk = dayInfo.sessionKey;
+  if(sk===undefined) return;
+  const s = SESSIONS[sk];
+
+  let exNum = 0;
+  let exHtml = '';
+
+  s.exercises.forEach(ex => {
+    if(ex.tag==='sep'){
+      const cls=ex.sepClass||'legs';
+      exHtml+=`<div class="bloc-sep ${cls}"><span style="font-size:18px;">${cls==='legs'?'🦵':'💪'}</span><div class="bloc-sep-label">${ex.name}</div></div>`;
+      return;
+    }
+    exNum++;
+    const cardId='card-'+ex.id;
+    const setsCount=typeof ex.sets==='number'?ex.sets:4;
+    const dkey=dk(sk);
+
+    let setRowsHtml='';
+    for(let si=0;si<setsCount;si++){
+      if(ex.isDropSet&&si===1){
+        setRowsHtml+=`<div class="drop-badge">⬇ DROP — réduire 25–30% · continuer jusqu'à l'échec</div>`;
+      }
+      setRowsHtml+=`<div class="log-row">
+        <div class="set-num">S${si+1}</div>
+        <input class="log-inp" type="number" inputmode="decimal" min="0" step="0.5" placeholder="kg" value="${getField(ex.id,dkey,si,'kg')}" onchange="setField('${ex.id}','${dkey}',${si},'kg',this.value)">
+        <input class="log-inp reps" type="number" inputmode="numeric" min="0" placeholder="reps" value="${getField(ex.id,dkey,si,'reps')}" onchange="setField('${ex.id}','${dkey}',${si},'reps',this.value)">
+        <input class="log-inp rir" type="number" inputmode="decimal" min="0" max="5" step="0.5" placeholder="RIR" value="${getField(ex.id,dkey,si,'rir')}" onchange="setField('${ex.id}','${dkey}',${si},'rir',this.value)">
+      </div>`;
+    }
+
+    exHtml+=`<div class="ex-card" id="${cardId}">
+      <div class="ex-card-header" onclick="toggleCard('${cardId}')">
+        <div class="ex-top-row">
+          <div class="ex-num-tag"><span class="ex-num">#${exNum}</span><span class="ex-tag">${ex.tag}</span></div>
+          <span class="ex-chevron">▼</span>
+        </div>
+        <div class="ex-name">${ex.name}</div>
+        ${ex.muscles?`<div class="ex-muscle-tag">🎯 ${ex.muscles}</div>`:''}
+      </div>
+      <div class="ex-stats-row">
+        ${[['Séries',ex.sets],['Reps',ex.reps],['Tempo',ex.tempo],['Repos',ex.rest],['RIR',ex.rir]].map(([l,v])=>`<div class="stat-pill"><div class="sl">${l}</div><div class="sv">${v}</div></div>`).join('')}
+      </div>
+      <div class="ex-note"><div class="ex-note-text"><strong>Technique :</strong> ${ex.note}</div></div>
+      <div class="ex-log">
+        <div class="log-header">
+          <div class="lh-cell">Sér.</div><div class="lh-cell">Charge kg</div><div class="lh-cell">Reps</div><div class="lh-cell">RIR réel</div>
+        </div>
+        ${setRowsHtml}
+        <textarea class="note-ta" placeholder="Note (ressenti, douleur, variante...)" onchange="setNote('${ex.id}','${dkey}',this.value)">${getNote(ex.id,dkey)}</textarea>
+      </div>
+    </div>`;
+  });
+
+  const allMuscles={};
+  s.exercises.forEach(ex=>{
+    if(ex.tag==='sep'||!ex.muscles)return;
+    ex.muscles.split(',').forEach(m=>{const k=m.trim().split('(')[0].trim();allMuscles[k]=(allMuscles[k]||0)+1;});
+  });
+  const sorted=Object.entries(allMuscles).sort((a,b)=>b[1]-a[1]);
+  const recapChips=sorted.map(([name],i)=>`<div class="recap-chip ${i<3?'hi':'lo'}"><div class="rc-dot" style="background:${i<3?'var(--accent2)':'var(--orange)'}"></div>${name}</div>`).join('');
+
+  area.innerHTML=`
+    <div class="session-info">
+      <div class="si-day">${s.day}</div>
+      <div class="si-title">${s.title}</div>
+      <div class="si-obj">${s.objective}</div>
+      <div class="si-prog">📈 ${s.progression}</div>
+    </div>
+    <div class="date-row">
+      <label>Date :</label>
+      <input class="date-input" type="date" value="${currentDate}" onchange="currentDate=this.value;renderSession();">
+    </div>
+    <div class="ex-list">${exHtml}</div>
+    <div class="session-recap"><div class="recap-title">🎯 Muscles travaillés</div><div class="recap-chips">${recapChips}</div></div>
+  `;
+  const firstCard=document.querySelector('.ex-card');
+  if(firstCard) firstCard.classList.add('open');
+}
+
+function toggleCard(cardId){ document.getElementById(cardId).classList.toggle('open'); }
+
+// PLANNING
+function renderPlanning(){
+  const grid=document.getElementById('planning-grid');
+  const details={0:"Tirage câble · Tractions · Lat Pulldown · Face pull · Good morning · Hyperextension",2:"Développé incliné · Pec deck · Écarté câble · Dips · Pushdown triceps · Skull crusher",4:"Leg press · BSS · Leg curl · Hip thrust · Mollets · RDL · Curl biceps (3 exercices)",6:"OHP · Élévations latérales · Rear delt · Curl EZ · Extension overhead · Bench dips"};
+  const cardioD=["Endurance Z2 — 35–45 min · 65–72% FCmax","Tempo/Fartlek — 30–40 min · 75–85% FCmax"];
+  let ci=0;
+  grid.innerHTML=WEEK_DAYS.map((d,i)=>{
+    const isToday=i===todayIdx;
+    let sub=d.type==='training'?(details[d.sessionKey]||''):d.type==='cardio'?cardioD[ci++]:'Récupération complète';
+    const sTitle=d.type==='training'?(SESSIONS[d.sessionKey]?.title||d.label):d.type==='cardio'?'Cardio':'Repos';
+    return`<div class="plan-card${isToday?' today':''}">
+      <div class="plan-emoji">${d.emoji}</div>
+      <div style="min-width:0;flex:1;">
+        <div class="plan-day">${d.day}${isToday?' · Aujourd\'hui':''}</div>
+        <div class="plan-title">${sTitle}</div>
+        <div class="plan-sub">${sub}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// VOLUME
+function renderVol(){
+  const c=document.getElementById('vol-rows');
+  if(c.innerHTML) return;
+  c.innerHTML=VOLUME_DATA.map(r=>{
+    const pct=Math.min(100,Math.round((r.actual/r.mrv)*100));
+    const color=r.ok===true?'var(--green)':r.actual<r.mev?'var(--red)':'var(--orange)';
+    const status=r.ok===true?'✅ Optimal':r.actual<r.mev?'⚠️ Sous MEV':'⚡ Protégé';
+    const sc=r.ok===true?'var(--green)':r.actual<r.mev?'var(--red)':'var(--orange)';
+    return`<div class="vol-row">
+      <div style="display:flex;justify-content:space-between;align-items:center;"><div class="vol-muscle">${r.m}</div><div style="font-size:10px;font-weight:700;color:${sc}">${status}</div></div>
+      <div class="vol-bar-wrap"><div class="vol-bar-track"><div class="vol-bar-fill" style="width:${pct}%;background:${color};"></div></div></div>
+      <div class="vol-nums"><span class="vol-num-actual">${r.actual} séries</span><span class="vol-num-range">MEV ${r.mev} · MRV ${r.mrv}</span></div>
+    </div>`;
+  }).join('');
+}
+
+function toggleGuide(name){ document.getElementById('gs-'+name).classList.toggle('open'); }
+
+// INIT
+renderWeekStrip();
+if(WEEK_DAYS[todayIdx]&&WEEK_DAYS[todayIdx].type==='training'){
+  activeSession=todayIdx; renderWeekStrip(); renderSession();
+}
+</script>
+</body>
+</html>
